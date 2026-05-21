@@ -1,0 +1,1 @@
+© 2026 [John Williams](https://github.com/itallstartedwithaidea) / [Ahmeego](https://www.ahmeego.com). Proprietary. For commercial licensing: `john@ahmeego.com`. Plugin powered by [Buddy](Buddy-Agent), distributed via [Anthropic Claude Code](https://code.claude.com) and self-host.
