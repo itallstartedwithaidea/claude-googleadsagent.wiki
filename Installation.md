@@ -33,7 +33,7 @@ claude --plugin-dir ./claude-googleadsagent
 
 - Claude Code 2.x or later
 - Python 3.10+ (the `google-ads` MCP server runs via `uvx`; install [`uv`](https://docs.astral.sh/uv/) if you don't have it)
-- Node.js 18+ (the `ad-creative` MCP server runs via `npx`)
+- Node.js 18+ (for the bundled `ad-creative` server, the hooks and the monitor)
 
 Install `uv` if needed:
 
@@ -60,7 +60,7 @@ If you don't see Buddy as the default agent, check that `settings.json` was appl
 
 ## Authentication
 
-The plugin needs Google Ads OAuth credentials (and optionally Cloudinary keys). See [Authentication](Authentication).
+The plugin needs Google Ads credentials in `~/google-ads.yaml` (and optionally Cloudinary keys). See [Authentication](Authentication).
 
 ## Updating
 

@@ -11,33 +11,24 @@ This plugin bundles two MCP servers, declared in `.mcp.json` and launched automa
 
 ### Capabilities
 
-- Read every entity exposed by the Google Ads API v22
+- Read anything the Google Ads API exposes through GAQL
 - Compose and execute GAQL queries
-- Create/update campaigns, ad groups, keywords, ads, extensions, audiences
-- Pause/enable campaigns, ad groups, keywords, ads
-- Bulk operations (with safety checks via the `validate-gaql` hook)
+- Create campaigns (paused) and ad groups, add keywords and negative keywords
+- Change budgets, bids, bidding strategy and campaign or ad group status
+- Every change previews first and needs `confirm=True` to run
 - Account hierarchy navigation (MCC → sub-accounts)
-- Apply Google's recommendations
+- Read Google's recommendations
 
-### Env vars (required)
+### Credentials
 
-| Variable | Purpose |
-|---|---|
-| `GOOGLE_ADS_DEVELOPER_TOKEN` | Identifies your developer account to Google |
-| `GOOGLE_ADS_CLIENT_ID` | OAuth 2.0 Client ID |
-| `GOOGLE_ADS_CLIENT_SECRET` | OAuth 2.0 secret |
-| `GOOGLE_ADS_REFRESH_TOKEN` | Long-lived OAuth refresh token |
-| `GOOGLE_ADS_LOGIN_CUSTOMER_ID` | MCC account ID (no dashes) |
-| `GOOGLE_ADS_CUSTOMER_ID` | Optional — default sub-account |
-
-See [Authentication](Authentication) for the full setup walkthrough.
+Read from `~/google-ads.yaml`. See [Authentication](Authentication) for the full setup walkthrough.
 
 ---
 
 ## `ad-creative` — Cloudinary-backed creative tools
 
 - **Package**: [`@googleadsagent/ad-creative-mcp`](https://www.npmjs.com/package/@googleadsagent/ad-creative-mcp) on npm
-- **Launch**: `npx -y @googleadsagent/ad-creative-mcp`
+- **Launch**: `node ${CLAUDE_PLUGIN_ROOT}/servers/ad-creative-mcp/server.mjs` (bundled with the plugin)
 - **Source repo**: [`itallstartedwithaidea/ad-creative-mcp`](https://github.com/itallstartedwithaidea/ad-creative-mcp)
 
 ### Capabilities
@@ -68,40 +59,22 @@ Free Cloudinary tier is enough for testing. Sign up at [cloudinary.com](https://
 /mcp
 ```
 
-You should see both servers listed with status `connected`. If either shows `failed`, check the env vars and confirm `uvx`/`npx` are on your PATH.
+You should see both servers listed with status `connected`. If either shows `failed`, check the env vars and confirm `uvx` and `node` are on your PATH.
 
 ## Inspecting raw tool calls
 
 The `PostToolUse` hook logs every MCP call. Find the log at:
 
 ```
-~/.claude/plugins/cache/<marketplace>/googleadsagent/<sha>/.audit.log
+~/.claude/logs/googleadsagent.log
 ```
 
-(or wherever `log-tool-call.js` writes — see [Hooks](Hooks))
+See [Hooks](Hooks).
 
 ## Updating the MCP servers
 
-Updates happen automatically when you publish new versions of the underlying packages:
-
-```bash
-# Bump on PyPI
-cd google-ads-mcp
-# ...edit pyproject.toml version...
-python -m build && python -m twine upload dist/*
-
-# Bump on npm
-cd ad-creative-mcp
-npm version patch
-npm publish --access public
-```
-
-Users get the new server next time `uvx`/`npx` refreshes its cache (which it does on every Claude Code restart). To force-refresh on the client side:
-
-```bash
-uvx --refresh --from googleadsagent-mcp googleadsagent-mcp --version
-npx -y @googleadsagent/ad-creative-mcp --version
-```
+- `google-ads`: `uvx` keeps a cached copy. To get the newest release, run `uv cache clean googleadsagent-mcp` and restart Claude Code.
+- `ad-creative`: updates with the plugin.
 
 ## Adding more MCP servers (v1.1 roadmap)
 
@@ -109,4 +82,3 @@ We plan to add the 14 platform MCP servers from [MiniAgent](https://github.com/i
 
 - Meta · Microsoft · Amazon · LinkedIn · TikTok · Snap · Pinterest · Reddit · X · Spotify · TradeDesk · Criteo · AdRoll
 
-Track progress in [issue #1](https://github.com/itallstartedwithaidea/claude-googleadsagent/issues).

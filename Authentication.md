@@ -1,31 +1,55 @@
 # Authentication
 
-The Google Ads MCP server needs OAuth credentials. The Ad Creative MCP server needs Cloudinary keys. Both pull values from environment variables — never from the plugin source.
+The Google Ads server reads your credentials from `~/google-ads.yaml`, the standard file for Google's own client libraries. The Ad Creative server needs Cloudinary keys. Nothing is stored in the plugin.
 
-## Google Ads OAuth — what you need
+Claude Code does not load a `.env` file for plugins, so copying `.env.example` to `.env` has no effect.
 
-| Variable | Where to get it |
+## Google Ads: what you need
+
+| Key | Where to get it |
 |---|---|
-| `GOOGLE_ADS_DEVELOPER_TOKEN` | [Google Ads → Tools & Settings → API Center](https://ads.google.com/aw/apicenter). Requires a manager (MCC) account. |
-| `GOOGLE_ADS_CLIENT_ID` | [Google Cloud Console → APIs & Services → Credentials](https://console.cloud.google.com/apis/credentials). Create an OAuth 2.0 Client ID (Desktop). |
-| `GOOGLE_ADS_CLIENT_SECRET` | Same screen as the Client ID. |
-| `GOOGLE_ADS_REFRESH_TOKEN` | Run the OAuth flow — see below. |
-| `GOOGLE_ADS_LOGIN_CUSTOMER_ID` | Your MCC ID (10 digits, no dashes). |
-| `GOOGLE_ADS_CUSTOMER_ID` | Optional — pin a specific account to operate on by default. |
+| `developer_token` | [Google Ads → Admin → API Center](https://ads.google.com/aw/apicenter). Requires a manager (MCC) account. |
+| `client_id` | [Google Cloud Console → Credentials](https://console.cloud.google.com/apis/credentials). Create an OAuth client ID of type **Desktop app**. Enable the Google Ads API in the same project. |
+| `client_secret` | Shown with the client ID. |
+| `refresh_token` | See below. |
+| `login_customer_id` | Your manager account ID, 10 digits, no dashes. |
 
-## Quick OAuth flow (3 minutes)
+## Get a refresh token
 
-The easiest path is the hosted OAuth flow at [ahmeego.com/docs/google-ads-auth](https://www.ahmeego.com/docs/google-ads-auth) — it returns a refresh token directly.
-
-If you prefer a local flow, the [google-ads-mcp repo](https://github.com/itallstartedwithaidea/google-ads-mcp) has a `scripts/get_refresh_token.py` helper:
+Use Google's own helper script. In Google Cloud Console, download your OAuth client as `client_secret.json`, then:
 
 ```bash
-git clone https://github.com/itallstartedwithaidea/google-ads-mcp
-cd google-ads-mcp
-pip install -r requirements.txt
-python scripts/get_refresh_token.py
-# Opens a browser, sign in, paste the token back into your .env
+pip install google-ads google-auth-oauthlib
+curl -O https://raw.githubusercontent.com/googleads/google-ads-python/main/examples/authentication/generate_user_credentials.py
+python generate_user_credentials.py --client_secrets_path=client_secret.json
 ```
+
+Open the link it prints, sign in with a Google account that can see your Google Ads accounts, and copy the refresh token it shows.
+
+## Create the file
+
+Save this as `google-ads.yaml` in your home folder:
+
+```yaml
+developer_token: "..."
+client_id: "..."
+client_secret: "..."
+refresh_token: "..."
+login_customer_id: "1234567890"
+use_proto_plus: True
+```
+
+Then make it readable only by you, and restart Claude Code:
+
+```bash
+chmod 600 ~/google-ads.yaml
+```
+
+If the file is somewhere else, export `GOOGLE_ADS_CREDENTIALS=/path/to/google-ads.yaml` in your shell profile.
+
+### Using environment variables instead
+
+You can export `GOOGLE_ADS_DEVELOPER_TOKEN`, `GOOGLE_ADS_CLIENT_ID`, `GOOGLE_ADS_CLIENT_SECRET`, `GOOGLE_ADS_REFRESH_TOKEN` and `GOOGLE_ADS_LOGIN_CUSTOMER_ID` in your shell profile. This needs `googleadsagent-mcp` 0.2.1 or later; version 0.2.0 reads only the file.
 
 ## Cloudinary setup (optional, for ad-creative MCP)
 
@@ -41,54 +65,37 @@ CLOUDINARY_API_SECRET=your_api_secret
 
 If Cloudinary isn't set, the `ad-creative` MCP server starts in degraded mode (validation only, no resize/optimize).
 
-## Where to put the env vars
+## Where to put the Cloudinary keys
 
-Claude Code resolves `${VAR}` references in `.mcp.json` against the parent process's environment. So you have two options:
-
-**Option A — `.env` file at the plugin install location**
-
-After install, the plugin lives at `~/.claude/plugins/cache/<marketplace>/googleadsagent/<sha>/`. Create a `.env` there.
-
-**Option B — export in your shell profile (recommended)**
-
-Add to `~/.zshrc` (or `~/.bashrc`):
+Export them in `~/.zshrc` or `~/.bashrc`, then restart your terminal and Claude Code:
 
 ```bash
-export GOOGLE_ADS_DEVELOPER_TOKEN=...
-export GOOGLE_ADS_CLIENT_ID=...
-export GOOGLE_ADS_CLIENT_SECRET=...
-export GOOGLE_ADS_REFRESH_TOKEN=...
-export GOOGLE_ADS_LOGIN_CUSTOMER_ID=...
 export CLOUDINARY_CLOUD_NAME=...
 export CLOUDINARY_API_KEY=...
 export CLOUDINARY_API_SECRET=...
 ```
 
-Then `source ~/.zshrc` and restart Claude Code.
-
 ## Verifying
 
-After setting credentials and restarting Claude Code:
-
 ```shell
-> Hey Buddy, can you confirm you have Google Ads API access? Run a simple query against my MCC.
+/googleadsagent:status
 ```
 
-If Buddy can list your accessible customer IDs, you're set.
+It lists the accounts your sign-in can reach.
 
 ## Troubleshooting
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
-| `developer_token is missing` | Env var not set | Confirm with `echo $GOOGLE_ADS_DEVELOPER_TOKEN` |
+| `No credentials found` | `~/google-ads.yaml` is missing or Claude Code wasn't restarted | Create the file, restart Claude Code |
 | `invalid_grant` from refresh token | Token expired (rare) or revoked | Re-run the OAuth flow |
 | `customer is not in approved status` | MCC isn't approved yet | Apply for production access in API Center |
-| `User has no access to customer XXX` | Wrong `GOOGLE_ADS_LOGIN_CUSTOMER_ID` | Use the MCC ID, not the sub-account ID |
+| `User has no access to customer XXX` | Wrong `login_customer_id` | Use the MCC ID, not the sub-account ID |
 | `uvx: command not found` | Missing `uv` | `curl -LsSf https://astral.sh/uv/install.sh \| sh` |
-| `npx: command not found` | Missing Node | Install Node 18+ |
+| `node: command not found` | Missing Node | Install Node 18+ |
 
 ## Security notes
 
-- Never commit `.env` files.
+- Never commit `google-ads.yaml` or `client_secret.json`.
 - `developer_token`, `client_secret`, and `refresh_token` are equivalent to your account password — treat them as such.
 - Buddy and the sub-agents won't echo these values back to chat. If you ever see them in a response, [report it](https://github.com/itallstartedwithaidea/claude-googleadsagent/security/advisories/new).

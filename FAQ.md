@@ -8,9 +8,9 @@
 
 Only with explicit confirmation. The system prompt and safety hooks together require Buddy to:
 
-1. Preview every write operation
+1. Preview every write operation (the write tools do this unless told to confirm)
 2. Ask "Do you want me to apply this?" before mutating
-3. Pass through the `PreToolUse` GAQL validator
+3. Run only `SELECT` queries through GAQL (checked by a hook)
 4. Log every tool call via `PostToolUse`
 
 Even with all those gates, treat Buddy like a junior PPC manager — review before you green-light spend-impacting changes.
@@ -59,7 +59,6 @@ For commercial licensing or white-label arrangements: `john@ahmeego.com`.
 ## What's coming in v1.1?
 
 - 14 additional platform MCP servers from [MiniAgent](https://github.com/itallstartedwithaidea/MiniAgent) (Meta, Microsoft, Amazon, LinkedIn, TikTok, Snap, Pinterest, Reddit, X, Spotify, TradeDesk, Criteo, AdRoll)
-- A `claude-googleadsagent oauth` CLI helper at `bin/` to streamline OAuth setup
 - Real-time campaign health dashboard via the monitor system
 
 ## How can I support the project?

@@ -1,6 +1,6 @@
 # Slash Commands
 
-Seven slash commands ported from the [google-ads-gemini-extension](https://github.com/itallstartedwithaidea/google-ads-gemini-extension). Invoke them as `/googleadsagent:<command>`.
+Seven slash commands. Invoke them as `/googleadsagent:<command>`.
 
 ## `/analyze`
 
@@ -28,7 +28,7 @@ Generate + (optionally) apply optimization recommendations.
 
 ## `/status`
 
-Show current Buddy session status — connected MCC, active campaigns, recent tool calls.
+Check the Google Ads connection and list the accounts it can reach.
 
 ```shell
 /googleadsagent:status
@@ -36,7 +36,7 @@ Show current Buddy session status — connected MCC, active campaigns, recent to
 
 ## `/login`
 
-Begin or refresh the Google Ads OAuth flow.
+Check the connection and, if it isn't set up, walk through creating `~/google-ads.yaml`. See [Authentication](Authentication).
 
 ```shell
 /googleadsagent:login
@@ -44,7 +44,7 @@ Begin or refresh the Google Ads OAuth flow.
 
 ## `/logout`
 
-Clear locally cached OAuth credentials.
+Explain how to remove your credentials and revoke access at Google. The plugin keeps no session of its own.
 
 ```shell
 /googleadsagent:logout
@@ -52,7 +52,7 @@ Clear locally cached OAuth credentials.
 
 ## `/switch`
 
-Switch the active Google Ads customer ID for this session.
+Choose the account for this conversation, by ID or name.
 
 ```shell
 /googleadsagent:switch 9876543210

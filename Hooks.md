@@ -2,54 +2,35 @@
 
 Two safety hooks ship with the plugin.
 
-## `PreToolUse` — `validate-gaql`
+## `PreToolUse`: `validate-gaql`
 
-**Triggers on**: any tool call matching `run_gaql`.
+**Triggers on**: the `google-ads` server's `execute_gaql` tool.
 
-**Runs**: `node ${CLAUDE_PLUGIN_ROOT}/hooks/validate-gaql.js`
+**Checks that the query**:
 
-**Purpose**: Validates GAQL queries before execution to prevent write operations from sneaking through read-only contexts. GAQL is read-only by design, but `UPDATE`/`DELETE` patterns can appear if Buddy mis-routes a request. This hook catches them.
+- Starts with `SELECT`
+- Has a `FROM` clause
+- Is under 10,000 characters
 
-**What it checks**:
+**If not**: the call is blocked and Claude is told why. Queries that pass still go through Claude Code's normal permission prompt.
 
-- Query starts with `SELECT` (no `UPDATE`/`DELETE`/`INSERT`)
-- No nested write operations
-- Query length is reasonable (< 10KB)
-- Required `FROM` clause present
-- `WHERE` filters reference allowed fields
+## `PostToolUse`: `audit-log`
 
-**On failure**: The tool call is blocked with an error message explaining why.
+**Triggers on**: every `google-ads` and `ad-creative` tool call. Other Claude Code tools are not logged.
 
-## `PostToolUse` — `audit-log`
+**Log location**: `~/.claude/logs/googleadsagent.log`
 
-**Triggers on**: all tool calls (`matcher: ".*"`).
-
-**Runs**: `node ${CLAUDE_PLUGIN_ROOT}/hooks/log-tool-call.js`
-
-**Purpose**: Logs every tool call to a local audit trail. Useful for:
-
-- Reviewing what Buddy did across a session
-- Debugging unexpected behavior
-- Compliance (proof of what the agent touched)
-
-**Log location**: `~/.claude/plugins/cache/<marketplace>/googleadsagent/<sha>/.audit.log`
-
-**Log format**: JSON Lines (one event per line):
+**Log format**: one JSON object per line, with the time, tool, customer ID and, for write tools, whether the change was confirmed. Query text and other arguments are not logged.
 
 ```json
-{"ts":"2026-05-21T10:42:11Z","tool":"google-ads.run_gaql","args":{...},"result_summary":"122 rows returned"}
+{"ts":"2026-05-21T10:42:11.000Z","tool":"mcp__plugin_googleadsagent_google-ads__update_campaign_status","customer":"1234567890","confirmed":false}
 ```
 
 ## Customizing hooks
 
-Hooks live at `hooks/hooks.json` plus the JS scripts that implement them. Edit and re-install via `--plugin-dir` to test changes.
+Hooks live at `hooks/hooks.json` plus the JS scripts that implement them. Test changes with `claude --plugin-dir`, and run `node --test tests/*.test.js`.
 
-The Claude Code hook format is documented at [code.claude.com/docs/en/hooks](https://code.claude.com/docs/en/hooks). Key points:
-
-- Hooks receive tool input/output as JSON on stdin
-- Exit code 0 allows the tool call; non-zero blocks it
-- stdout is surfaced to Claude as additional context
-- stderr is logged but not surfaced
+The Claude Code hook format is documented at [code.claude.com/docs/en/hooks](https://code.claude.com/docs/en/hooks).
 
 ## Disabling hooks
 
@@ -74,7 +55,7 @@ Edit `hooks/hooks.json`:
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "google-ads.mutate.*",
+        "matcher": "mcp__.*google-ads__generic_mutate",
         "hooks": [
           {
             "type": "command",
@@ -87,4 +68,4 @@ Edit `hooks/hooks.json`:
 }
 ```
 
-The `matcher` is a regex against the tool name. Use `".*"` to match all tools.
+The `matcher` is a regex against the full tool name. Tools from this plugin are named `mcp__plugin_googleadsagent_<server>__<tool>`.
