@@ -31,7 +31,7 @@
 
 **External**
 - 🌐 [ahmeego.com](https://www.ahmeego.com)
-- 🛠 [googleadsagent.ai](https://www.googleadsagent.ai)
+- 🛠 [ahmeego.com](https://ahmeego.com)
 - 👤 [@itallstartedwithaidea](https://github.com/itallstartedwithaidea)
 - 📦 [`googleadsagent-mcp`](https://pypi.org/project/googleadsagent-mcp/)
 - 📦 [`@googleadsagent/ad-creative-mcp`](https://www.npmjs.com/package/@googleadsagent/ad-creative-mcp)
